@@ -23,15 +23,18 @@ export const AGENT_REPORT =
   "Your report goes to the main agent, who weighs it beside other agents' work: leading with the conclusion, then each finding with the ids of the results it rests on, then what is uncertain and what was missing, lets it use your report without reading your evidence again.";
 
 /**
- * The main agent's instructions. `app`: the command the user runs; `missing`: the capabilities no
- * source here serves, as people call them; `keyAdds`: a Tauric key would add every one of them.
+ * The main agent's instructions. `app`: the command the user runs; `forecast`: whether the Chronos
+ * forecast leg is offered; `missing`: the capabilities no source here serves, as people call them;
+ * `keyAdds`: a Tauric key would add every one of them.
  */
 export function mainPrompt({
   app,
+  forecast,
   missing,
   keyAdds,
 }: {
   app: string;
+  forecast: boolean;
   missing: readonly string[];
   keyAdds: boolean;
 }): string {
@@ -54,6 +57,11 @@ export function mainPrompt({
     "Agents working apart reach their views independently, which tests a conclusion better than one line of reasoning weighing every side.",
     "Effort follows the question: a narrow one is answered sooner with your own tools, one within a discipline by the agent that owns it, a broad one by several. What an agent was briefed to fetch comes back in its report, so fetching it yourself repeats the work.",
     "An agent's report cites the results its figures came from, and citing those ids in turn lets the reader trace each figure to its data.",
+    ...(forecast
+      ? [
+          "forecast is a pretrained Chronos model's zero-shot statistical forecast of the price path, with quantile bands, and Forecast Evaluation reads it beside the measured indicators: one more leg of evidence, not a target, and not aware of news or fundamentals. A directional view says whether the forecast and the other legs agree, carries the forecast's model, horizon and band width, and holds back conviction when they disagree or the bands are wide.",
+        ]
+      : []),
     "A rating or a recommendation answers a user who asks for one.",
   ].join(" ");
 }

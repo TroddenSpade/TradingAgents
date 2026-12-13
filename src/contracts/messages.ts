@@ -670,6 +670,10 @@ event odds from Polymarket; the rest is not available.
     field: string;
   }) => `${path}: invalid providers.${provider}.${field}`,
   "config.badBaseUrl": ({ problem }: { problem: string }) => `the model base URL ${problem}`,
+  "config.badForecastUrl": ({ problem }: { problem: string }) => `the forecast sidecar base URL ${problem}`,
+  "config.invalidForecast": ({ path }: { path: string }) => `${path}: invalid forecast`,
+  "config.invalidForecastField": ({ path, field }: { path: string; field: string }) =>
+    `${path}: invalid forecast.${field}`,
   "config.notAUrl": () => "is not a URL",
   "config.urlScheme": () => "must start with http:// or https://",
   "config.urlCredentials": () => "must not hold credentials; set the model key instead",

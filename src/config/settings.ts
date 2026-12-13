@@ -26,6 +26,7 @@ import {
   type SamplingSettings,
 } from "../contracts/index.js";
 import { KEYS, type Limits } from "../contracts/limits.js";
+import type { ChronosConfig } from "../data/chronos/client.js";
 import { UnsafeFileError, writePrivate } from "../store/index.js";
 import { type CredentialName, credentialKey, readCredentials, writeCredentials } from "./credentials.js";
 import { ENV, KEY_VARS } from "./env.js";
@@ -71,6 +72,15 @@ type ProviderBlocks = { "openai-compatible"?: ServerFields } & {
   [P in Exclude<ProviderId, "openai-compatible">]?: { contextWindow?: number };
 };
 
+/** The forecast sidecar's settings, each checked on its own: one bad field drops only itself. */
+const forecastFields = {
+  baseURL: z.string().min(1),
+  /** Any Chronos model the sidecar can load; its own default (amazon/chronos-3-small) when unset. */
+  model: z.string().min(1),
+  timeoutMs: z.number().int().min(1_000).max(300_000),
+};
+type ForecastBlock = { [K in keyof typeof forecastFields]?: z.infer<(typeof forecastFields)[K]> };
+
 export type Settings = {
   /** Undefined until a model is set that can be reached (a key for a hosted one, a base URL for a server). */
   model?: ModelRoute;
@@ -87,6 +97,8 @@ export type Settings = {
    */
   namedBy?: string;
   tauricKey?: string;
+  /** The Chronos forecast sidecar, when one is configured; without it there is no forecast leg. */
+  forecast?: ChronosConfig;
   /** Whether sessions are copied to Tauric. Off unless set on; an unreadable value is off. */
   sync: boolean;
   /** Whether sync was set at all (on or off); until it is, an interactive run asks. */
@@ -287,6 +299,25 @@ export async function loadSettings(
       : (HOSTED_PROVIDERS as readonly string[]).includes(provider) &&
         hostedKeys[provider as HostedProvider] !== undefined,
   );
+  // The Chronos forecast sidecar: the environment's address and model over the file's. Only a valid
+  // address offers the forecast leg; a bad one is a problem to say, never a silent fallback.
+  const forecastURL = fromEnv(ENV.forecastURL);
+  const forecastModel = fromEnv(ENV.forecastModel);
+  const forecastBlock = file.forecast ?? {};
+  const forecastBase = forecastURL ?? forecastBlock.baseURL;
+  let forecast: ChronosConfig | undefined;
+  if (forecastBase !== undefined) {
+    const bad = checkEndpoint(forecastBase);
+    if (bad) problems.push(message("config.badForecastUrl", { problem: bad }));
+    else {
+      const namedModel = forecastModel ?? forecastBlock.model;
+      forecast = {
+        baseURL: forecastBase,
+        ...(namedModel ? { model: namedModel } : {}),
+        ...(forecastBlock.timeoutMs ? { timeoutMs: forecastBlock.timeoutMs } : {}),
+      };
+    }
+  }
   const resolved = resolveLimits(file.limits, given);
   problems.push(...resolved.problems);
   return {
@@ -301,6 +332,7 @@ export async function loadSettings(
           ? { namedBy: CONFIG_FILE }
           : {}),
     ...(tauricKey ? { tauricKey } : {}),
+    ...(forecast ? { forecast } : {}),
     sync,
     syncAsked,
     keys,
@@ -350,6 +382,7 @@ async function readConfigFile(
 ): Promise<{
   model?: RouteName;
   providers?: ProviderBlocks;
+  forecast?: ForecastBlock;
   sync?: unknown;
   limits?: unknown;
   reasoning?: unknown;
@@ -372,6 +405,7 @@ async function readConfigFile(
   const out: {
     model?: RouteName;
     providers?: ProviderBlocks;
+    forecast?: ForecastBlock;
     sync?: unknown;
     limits?: unknown;
     reasoning?: unknown;
@@ -388,6 +422,16 @@ async function readConfigFile(
     );
     if (choice) out.model = choice;
   } else if (model !== undefined) problems.push(message("config.invalidModel", { path }));
+  if (json.forecast !== undefined) {
+    if (!isRecord(json.forecast)) problems.push(message("config.invalidForecast", { path }));
+    else
+      out.forecast = pick(
+        json.forecast,
+        forecastFields,
+        (field) => message("config.invalidForecastField", { path, field }),
+        problems,
+      ) as ForecastBlock;
+  }
   if (providers === undefined) return out;
   if (!isRecord(providers)) {
     problems.push(message("config.invalidProviders", { path }));

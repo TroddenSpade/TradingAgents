@@ -99,12 +99,13 @@ Shift+Tab switches to plan mode, where the agent proposes a research plan first.
 The main agent plans the research, reads what the question needs with its data tools, and works the numbers
 with its compute tools. For depth, it briefs specialist agents, each in its own context:
 
-| Agent           | Covers                                                                           |
-| --------------- | -------------------------------------------------------------------------------- |
-| Equity Research | a company's statements, filings, estimates, valuation, ownership and news        |
-| Macro Strategy  | growth, inflation, rates and the yield curve, credit, sectors, cross-asset moves |
-| Quant Research  | returns, volatility, drawdowns, correlation and beta, technical indicators       |
-| Risk Analysis   | what could make a position lose, and what would show it early                    |
+| Agent               | Covers                                                                                                                                |
+| ------------------- | ------------------------------------------------------------------------------------------------------------------------------------- |
+| Equity Research     | a company's statements, filings, estimates, valuation, ownership and news                                                             |
+| Macro Strategy      | growth, inflation, rates and the yield curve, credit, sectors, cross-asset moves                                                      |
+| Quant Research      | returns, volatility, drawdowns, correlation and beta, technical indicators                                                            |
+| Risk Analysis       | what could make a position lose, and what would show it early                                                                         |
+| Forecast Evaluation | a Chronos model's probabilistic price forecast, weighed against the indicators (optional; [docs/forecasting.md](docs/forecasting.md)) |
 
 For a known kind of research it follows a skill:
 

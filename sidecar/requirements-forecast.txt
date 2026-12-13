@@ -1,0 +1,3 @@
+chronos-forecasting>=3.0,<4
+torch>=2.2
+pandas[pyarrow]>=2.2

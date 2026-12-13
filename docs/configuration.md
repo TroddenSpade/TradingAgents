@@ -27,9 +27,17 @@ A complete `config.json`:
     }
   },
   "limits": { "question": { "time": "20m" } },
+  "forecast": {
+    "baseURL": "http://127.0.0.1:8791",
+    "model": "amazon/chronos-3-small",
+    "timeoutMs": 60000
+  },
   "sync": "on"
 }
 ```
+
+The optional `forecast` block enables the Chronos forecast leg; see
+[forecasting](forecasting.md).
 
 | Environment variable                                                                              | Sets                                                                               |
 | ------------------------------------------------------------------------------------------------- | ---------------------------------------------------------------------------------- |
@@ -38,6 +46,8 @@ A complete `config.json`:
 | `TRADINGAGENTS_MODEL_API_KEY`                                                                     | that server's key                                                                  |
 | `OPENAI_API_KEY`, `ANTHROPIC_API_KEY`, `GEMINI_API_KEY`, `DEEPSEEK_API_KEY`, `OPENROUTER_API_KEY` | a provider's key (see [models](models.md))                                         |
 | `TAURIC_API_KEY`                                                                                  | the Tauric API key                                                                 |
+| `TRADINGAGENTS_FORECAST_URL`                                                                      | the Chronos forecast sidecar's address, enabling the forecast leg                  |
+| `TRADINGAGENTS_FORECAST_MODEL`                                                                    | the Chronos model the sidecar runs, over `forecast.model`                          |
 | `TRADINGAGENTS_SYNC`                                                                              | `on` or `off`, over the setting in `config.json`                                   |
 | `TRADINGAGENTS_HOME`                                                                              | one directory for configuration and data                                           |
 | `TRADINGAGENTS_NO_UPDATE_CHECK`                                                                   | any non-empty value turns off the check for a newer release                        |

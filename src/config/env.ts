@@ -18,6 +18,9 @@ export const ENV = {
   model: envName("MODEL"),
   modelKey: envName("MODEL_API_KEY"),
   tauricKey: "TAURIC_API_KEY",
+  /** The Chronos forecast sidecar's address, and the model it runs (docs/forecasting.md). */
+  forecastURL: envName("FORECAST_URL"),
+  forecastModel: envName("FORECAST_MODEL"),
   sync: envName("SYNC"),
   /** Set to anything: no check for a newer release. */
   noUpdateCheck: envName("NO_UPDATE_CHECK"),

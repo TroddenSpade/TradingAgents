@@ -19,6 +19,7 @@ import {
 } from "../contracts/index.js";
 import { DEFAULT_LIMITS, type Limits, MODEL, SYNC } from "../contracts/limits.js";
 import type { Capability, DailyBars, PriceHistory } from "../data/capabilities.js";
+import { ChronosClient, type ChronosConfig } from "../data/chronos/client.js";
 import { DataError } from "../data/errors.js";
 import { PolymarketClient } from "../data/polymarket/client.js";
 import { polymarketProvider } from "../data/polymarket/provider.js";
@@ -32,6 +33,7 @@ import { ChatGPTAuth } from "../models/chatgpt-auth.js";
 import { type ProviderDeps, providerOf } from "../models/providers.js";
 import { computeTools, dataTools } from "../tools/catalog.js";
 import type { EvidenceStore } from "../tools/evidence-store.js";
+import { forecastTool } from "../tools/forecast.js";
 import { evidenceTool, ToolRegistry } from "../tools/index.js";
 import { Engine, type RestoredState } from "./engine.js";
 import { Memory } from "./memory.js";
@@ -43,6 +45,8 @@ type EngineSettings = {
   /** What a question and its agents may use; the defaults (step guards only) unless given. */
   limits?: Limits;
   tauricKey?: string;
+  /** The Chronos forecast sidecar; the forecast tool and agent are offered only with it. */
+  forecast?: ChronosConfig;
   version: string;
   /** The clock turns are dated by (tests fix it). */
   today?: Date;
@@ -181,6 +185,15 @@ export function createEngine(settings: EngineSettings): Engine {
   // Every tool is offered; one whose data no source here serves says so when called, and the
   // session shows the sign-up nudge then (once).
   const tools = offered.map(([, tool]) => tool);
+  // The forecast leg needs both its sidecar and closes to forecast from. Without either it is not
+  // offered at all, and the forecast agent (which names the tool) stays out of the catalog too.
+  if (settings.forecast && served.has("priceHistory")) {
+    const chronos = new ChronosClient({
+      ...settings.forecast,
+      ...(settings.fetch ? { fetch: settings.fetch } : {}),
+    });
+    tools.push(forecastTool(data.priceHistory, chronos, clock));
+  }
   const capabilityOf = new Map(offered.map(([capability, tool]) => [tool.name, capability]));
   const hasMarketData = served.has("priceHistory");
   const missing = [...new Set(offered.map(([capability]) => capability))].filter((c) => !served.has(c));
@@ -191,6 +204,7 @@ export function createEngine(settings: EngineSettings): Engine {
     name: "main",
     system: mainPrompt({
       app: APP_NAME,
+      forecast: tools.some((tool) => tool.name === "forecast"),
       missing: missing.map((capability) => CAPABILITY_LABELS[capability]),
       keyAdds:
         Boolean(keyFix) &&
